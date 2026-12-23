@@ -1,0 +1,214 @@
+{
+ "info": {
+  "name": "LMS Security",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "base",
+   "value": "http://localhost:8080"
+  }
+ ],
+ "item": [
+  {
+   "name": "1 Register",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{base}}/api/auth/register",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"name\":\"Demo\",\"email\":\"{{email}}\",\"password\":\"{{password}}\"}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 201', () => pm.response.to.have.status(201));"
+      ]
+     }
+    },
+    {
+     "listen": "prerequest",
+     "script": {
+      "exec": [
+       "pm.collectionVariables.set('email','demo'+Date.now()+'@test.com');",
+       "pm.collectionVariables.set('password','Aa1!'+Math.random().toString(36).slice(2,12));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "2 Login",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{base}}/api/auth/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 200', () => pm.response.to.have.status(200));",
+       "const t=pm.response.json(); pm.collectionVariables.set('access',t.accessToken); pm.collectionVariables.set('refresh',t.refreshToken);"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "3 Allowed API",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{access}}"
+     }
+    ],
+    "url": "{{base}}/api/courses"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "4 Restricted API gives 403",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer {{access}}"
+     }
+    ],
+    "url": "{{base}}/api/admin/users"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 403', () => pm.response.to.have.status(403));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "5 Refresh token",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{base}}/api/auth/refresh",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"refreshToken\":\"{{refresh}}\"}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 200', () => pm.response.to.have.status(200));",
+       "const t=pm.response.json(); pm.collectionVariables.set('access',t.accessToken); pm.collectionVariables.set('refresh',t.refreshToken);"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "6 Logout",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{base}}/api/auth/logout",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"refreshToken\":\"{{refresh}}\"}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 204', () => pm.response.to.have.status(204));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "7 Refresh after logout gives 401",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{base}}/api/auth/refresh",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"refreshToken\":\"{{refresh}}\"}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 401', () => pm.response.to.have.status(401));"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
